@@ -1,0 +1,10 @@
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/lukeb/Documents/School/RISC-V-Part-2-Complete/vivado_a/part_a.gen/sources_1/ip/data_ram_ip/sim/data_ram_ip.v" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module data_ram_ip
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/lukeb/Documents/School/RISC-V-Part-2-Complete/rtl/data_memory.v" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module data_memory
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/lukeb/Documents/School/RISC-V-Part-2-Complete/rtl/riscv_single_cycle.v" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module riscv_single_cycle
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/lukeb/Documents/School/RISC-V-Part-2-Complete/tb/tb_part_a.v" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module tb_part_a
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/lukeb/Documents/School/RISC-V-Part-2-Complete/vivado_a/part_a.sim/sim_1/behav/xsim/glbl.v" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module glbl

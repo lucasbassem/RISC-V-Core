@@ -1,0 +1,9 @@
+# Local caches and temporary files
+.Xil/
+*.cache/
+__pycache__/
+*.pyc
+*.jou
+*.log.bak
+Thumbs.db
+.DS_Store

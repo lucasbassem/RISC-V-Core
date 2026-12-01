@@ -1,0 +1,12 @@
+# compile verilog/system verilog design source files
+verilog xil_defaultlib  --include "../../../../../../../../../../AMDDesignTools/2025.2/Vivado/data/rsb/busdef" -d "VIVADO_RAM" \
+"../../../../part_a.gen/sources_1/ip/data_ram_ip/sim/data_ram_ip.v" \
+"../../../../../rtl/data_memory.v" \
+"../../../../../rtl/riscv_single_cycle.v" \
+"../../../../../tb/tb_part_a.v" \
+
+# compile glbl module
+verilog xil_defaultlib "glbl.v"
+
+# Do not sort compile order
+nosort

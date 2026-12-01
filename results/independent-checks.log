@@ -1,0 +1,16 @@
+PASS part_a/program1: all 256 RAM words and 6 register writes match independent interpreter
+PASS part_a/program2: all 256 RAM words and 9 register writes match independent interpreter
+PASS part_a/factorial: all 256 RAM words and 94 register writes match independent interpreter
+PASS part_a/branch_sum: all 256 RAM words and 24 register writes match independent interpreter
+PASS part_a/edge_cases: all 256 RAM words and 10 register writes match independent interpreter
+PASS part_b/program1: all 256 RAM words and 6 register writes match independent interpreter
+PASS part_b/program2: all 256 RAM words and 9 register writes match independent interpreter
+PASS part_b/factorial: all 256 RAM words and 94 register writes match independent interpreter
+PASS part_b/branch_sum: all 256 RAM words and 24 register writes match independent interpreter
+PASS part_b/edge_cases: all 256 RAM words and 10 register writes match independent interpreter
+PASS program1: every IF/ID/EX/MEM/WB state transition (34 cycles)
+PASS program2: every IF/ID/EX/MEM/WB state transition (47 cycles)
+PASS factorial: every IF/ID/EX/MEM/WB state transition (584 cycles)
+PASS branch_sum: every IF/ID/EX/MEM/WB state transition (139 cycles)
+PASS edge_cases: every IF/ID/EX/MEM/WB state transition (80 cycles)
+ALL INDEPENDENT REFERENCE AND FSM CHECKS PASSED
