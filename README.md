@@ -1,46 +1,139 @@
-# RISC-V Parts 1 and 2
+# RISC-V Core
 
-Part 1 is the single-cycle CPU (`rtl/riscv_single_cycle.v`). Part 2 is the complete FSM-controlled multicycle CPU (`rtl/riscv_multicycle.v` and `rtl/multicycle_controller.v`). The separate Part 1 archive is also provided. Nothing has been submitted to Canvas.
+![Verilog](https://img.shields.io/badge/RTL-Verilog-2563eb)
+![Target](https://img.shields.io/badge/FPGA-Artix--7-7c3aed)
+![Toolchain](https://img.shields.io/badge/Vivado-2025.2-0f766e)
 
-## Start
+**Two processor architectures. One instruction set. Independently checked execution traces.**
 
-Open `vivado_b/part_b.xpr` in Vivado 2025.2 for the complete project; choose simulation top `tb_part_b`. Open `vivado_a/part_a.xpr` for the single-cycle comparison. Extract the archive into a local directory outside OneDrive before rebuilding. The comparison target is Artix-7 xc7a35tcpg236-1; no physical board is required by the assignment.
+A 32-bit RISC-V processor design in Verilog, comparing a single-cycle implementation with an FSM-controlled multicycle core. The project brings together a shared-ALU datapath, FPGA block RAM, a small assembler, self-checking testbenches, and a Python reference interpreter.
 
-Vivado may mark runs out-of-date after extraction because file timestamps and project locations changed. The measured reports and routed checkpoints are preserved in `reports/`; use synthesize.tcl to regenerate runs at the new location.
+[Architecture](#architecture) · [Results](#verified-results) · [Quick start](#quick-start) · [Source map](#repository-structure)
 
-`RISC-V-Final-Report.pdf` is delivered separately from the project archive. `results/part_a` and `results/part_b` contain real test output, full memory dumps, commit traces and VCD waveforms. `reports/` contains actual Vivado synthesis/implementation reports when successful. See the PDF for measured results and limitations.
+## Highlights
 
-## Requirements interpreted
+- Single-cycle baseline and multicycle core with explicit fetch, decode, execute, memory, and writeback states.
+- Integer arithmetic, multiplication, branches, jumps, and load/store operations.
+- 1 KiB data memory with both a portable simulation model and a Vivado Block Memory Generator implementation.
+- Eight test scenarios per core, including illegal instructions and memory-access faults.
+- Independent validation of all 256 memory words, register writes, and multicycle state transitions for five programs.
+- Saved synthesis, placement/routing, and simulation evidence for an Artix-7 target.
 
-The assignment introduction mentions a pipeline, but the detailed Part B specification explicitly requires an FSM-controlled multicycle processor and says it prepares for pipelining. This implementation follows those detailed requirements. It executes one instruction at a time. Both CPUs support ADD, ADDI, SUB, AND, OR, MUL, SLLI, LW, SW, BEQ, BNE, JAL, JALR and custom HALT (exact word 000000ff). This is a subset plus MUL, not a full RV32IM implementation.
+## Architecture
 
-## RAM and debugging
+The multicycle core executes one instruction at a time and reuses its ALU across instruction fetch, target calculation, and execution. Intermediate registers preserve operands and results between states.
 
-Both use the same IP Catalog single-port Block Memory Generator: 256 x 32 bits, zero-initialized via COE, extra primitive output register disabled, clocked on the falling CPU edge. Define `VIVADO_RAM` to select it. The portable model is used only when that define is absent. Debug RAM ports are for testbench setup and readback; synthesis wrappers tie them off. CPU reset sets all registers to zero except sp=1024 and preserves RAM.
-
-## Rebuild
-
-From this directory with Vivado on PATH:
-
+```mermaid
+flowchart LR
+    IF[Fetch] --> ID[Decode]
+    ID --> EX[Execute]
+    EX -->|Load / store| MEM[Memory]
+    EX -->|ALU / jump| WB[Writeback]
+    EX -->|Branch| IF
+    MEM -->|Load| WB
+    MEM -->|Store| IF
+    WB --> IF
+    ID -->|HALT| STOP[Stopped]
 ```
+
+Faults also enter the stopped state and suppress architectural side effects.
+
+| Operation | Multicycle latency |
+| --- | ---: |
+| Arithmetic / jump | 4 cycles |
+| Load | 5 cycles |
+| Store | 4 cycles |
+| Branch | 3 cycles |
+| HALT | 2 cycles |
+
+**Supported instructions:** `ADD`, `ADDI`, `SUB`, `AND`, `OR`, `MUL`, `SLLI`, `LW`, `SW`, `BEQ`, `BNE`, `JAL`, `JALR`, and custom `HALT` (`0x000000ff`). This is a RISC-V instruction subset with multiplication; it does not implement the full RV32IM ISA or a pipeline.
+
+Both cores use a 256 × 32-bit single-port data RAM. The FPGA configuration clocks RAM on the falling CPU edge with its extra primitive output register disabled. Defining `VIVADO_RAM` selects the vendor IP; otherwise the portable model is used. Reset clears registers, initializes `sp` to 1024, and preserves data memory. Testbench debug ports support setup and readback; synthesis wrappers tie them off.
+
+## Verified results
+
+The saved Vivado 2025.2 XSim logs record all eight tests passing for each core: two basic programs, recursive factorial, a branch sum, instruction edge cases, an illegal instruction, a misaligned store, and an out-of-range load.
+
+[Single-cycle simulation log](results/part_a/xsim/simulation.log) · [Multicycle simulation log](results/part_b/xsim/simulation.log) · [Independent checks](results/independent-checks.log)
+
+### FPGA implementation
+
+Routed results for `xc7a35tcpg236-1`, with a **50 ns clock constraint (20 MHz)**:
+
+| Metric | Single-cycle | Multicycle |
+| --- | ---: | ---: |
+| Slice LUTs | 1,390 | 1,311 |
+| Slice registers | 1,057 | 1,306 |
+| Block RAM tiles | 0.5 | 0.5 |
+| DSPs | 3 | 3 |
+| Worst setup slack | +6.562 ns | +4.397 ns |
+
+[Single-cycle utilization](reports/part_a_routed_utilization.rpt) · [Multicycle utilization](reports/part_b_routed_utilization.rpt) · [Single-cycle timing](reports/part_a_routed_timing.rpt) · [Multicycle timing](reports/part_b_routed_timing.rpt)
+
+These measurements use identical fixed program ROMs containing the five valid programs. They describe these builds, not a maximum-frequency measurement or a general performance advantage. The reports retain methodology warnings, including wide multipliers and I/O timing guidance. Physical-board operation has not been demonstrated here.
+
+## Quick start
+
+### Check the saved execution traces
+
+Requires Python 3; no third-party Python packages are needed.
+
+```sh
+git clone https://github.com/lucasbassem/RISC-V-Core.git
+cd RISC-V-Core
+python tools/verify_results.py
+```
+
+The checker independently interprets each valid program and compares its memory and register-write sequence with the committed traces. It also validates each multicycle FSM transition. This checks saved evidence; it does not rerun an HDL simulation.
+
+### Run a portable simulation
+
+On Windows, install Icarus Verilog and pass its `bin` directory:
+
+```powershell
+.\run_portable.ps1 -IcarusBin 'C:\path\to\iverilog\bin'
+python tools/verify_results.py
+```
+
+The script compiles and runs both testbenches. Program sources and their assembled `.hex` and `.lst` files are in [`programs/`](programs/). Regenerate these assets with `python tools/assemble.py` after editing assembly.
+
+### Build with Vivado
+
+With Vivado 2025.2 on `PATH`, run from the repository root:
+
+```sh
 vivado -mode batch -source build.tcl -tclargs a all
 vivado -mode batch -source build.tcl -tclargs b all
 ```
 
-The testbench assets are copied into the XSim working directories automatically. If projects are already generated, `vivado -mode batch -source synthesize.tcl -tclargs a` (or b) regenerates synthesis and route reports. Do not run builds against a project already open elsewhere.
+Use `a` for the single-cycle core and `b` for the multicycle core. The scripts generate the projects, RAM IP, and simulation assets. Generated project directories are intentionally excluded from Git.
 
-To generate the project and RAM IP without starting XSim, use `vivado -mode batch -source build.tcl -tclargs a setup` (or b setup), then use the RAM-model test script and synthesize.tcl separately.
+For project/IP setup only:
 
-Both CPUs passed all eight tests in Vivado 2025.2 XSim on October 31, 2026. Logs and independently verified memory/register/FSM CSV traces are in results/part_a/xsim and results/part_b/xsim. Earlier AMD-model Icarus evidence is also retained.
+```sh
+vivado -mode batch -source build.tcl -tclargs b setup
+```
 
-The archive includes simulation results directories and program assets. If you reset or remove simulation working files, source prepare_simulation.tcl from this root in the Vivado Tcl Console before launching simulation. Then use Run All. No design changes were needed for the successful XSim runs.
+Then open `vivado_b/part_b.xpr` and select simulation top `tb_part_b`. Use `vivado_a/part_a.xpr` and `tb_part_a` for the baseline. To regenerate synthesis and route reports for an existing project:
 
-`python tools/verify_results.py` independently interprets the five valid programs and checks every memory word, every architectural register write, and all multicycle state transitions against the saved traces.
+```sh
+vivado -mode batch -source synthesize.tcl -tclargs b
+```
 
-## Design and evidence
+Close the project in other Vivado sessions before rebuilding. If simulation working files are reset, source `prepare_simulation.tcl` from the repository root in the Vivado Tcl Console before launching simulation, then use **Run All**. The optional `run_vendor_ram.ps1` script runs Icarus against generated AMD RAM models after project setup.
 
-IF captures the instruction and sequential PC through the shared ALU. ID latches source operands and computes a branch/JAL target with that same ALU. EX computes arithmetic, memory addresses, branch comparisons or JALR targets. Loads/stores visit MEM; arithmetic/jumps bypass MEM. WB writes arithmetic, load or link results. Branches return from EX to IF; stores return from MEM to IF. HALT and faults freeze the processor. Arithmetic takes four cycles, loads five, stores four, branches three, and HALT two.
+## Repository structure
 
-`programs/` includes assembly, machine words, listings and zero initialization. `venus/` includes compatible sources that replace custom HALT with an exit. Earlier actual Venus screenshots are in `reference-evidence/` if present. The independent interpreter supplements those comparisons. The synthesis ROM concatenates all five programs so every required instruction encoding is present; both wrappers use the identical ROM and constraints. Resource/timing measurements therefore describe these particular fixed-ROM builds, not an arbitrary software workload or a guaranteed frequency.
+| Path | Purpose |
+| --- | --- |
+| [`rtl/`](rtl/) | Processor cores, FSM controller, RAM, and synthesis wrappers |
+| [`tb/`](tb/) | Self-checking single-cycle and multicycle testbenches |
+| [`programs/`](programs/) | Assembly, machine code, listings, and RAM initialization |
+| [`tools/`](tools/) | Assembler and independent reference interpreter |
+| [`constraints/`](constraints/) | FPGA timing constraints |
+| [`results/`](results/) | Saved memory dumps, commit traces, state traces, and simulation logs |
+| [`reports/`](reports/) | Vivado utilization, timing, and design-rule reports |
+| [`venus/`](venus/) | Simulator-compatible assembly variants using an exit ECALL |
+| [`reference-evidence/`](reference-evidence/) | Captured Venus reference outputs |
 
-Review the report and source before the TA demonstration. The live demonstration cannot be completed by a local simulation.
+Build products, waveforms, checkpoints, and generated vendor sources stay local. The source, scripts, and text evidence are tracked so the design can be reviewed and rebuilt without committing an entire tool workspace.

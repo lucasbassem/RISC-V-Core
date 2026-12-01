@@ -1,0 +1,5 @@
+# Keep generated evidence out of the source-language breakdown.
+reports/** linguist-generated=true
+results/** linguist-generated=true
+programs/*.hex linguist-generated=true
+programs/*.lst linguist-generated=true

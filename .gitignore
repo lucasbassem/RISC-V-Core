@@ -1,9 +1,19 @@
-# Local caches and temporary files
+# Reproducible Vivado workspaces and build products
+/vivado_a/
+/vivado_b/
+/build-logs/
 .Xil/
 *.cache/
+*.jou
+*.dcp
+*.vcd
+*.wdb
+*.vvp
+*.log.bak
+
+# Local Python and operating-system files
 __pycache__/
 *.pyc
-*.jou
-*.log.bak
+.venv/
 Thumbs.db
 .DS_Store
